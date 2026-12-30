@@ -122,9 +122,7 @@ make_vertex(
       pos_zero = pos;
       break;
     default:
-      CANNOTHAPPEN_MSG << "Fell through switch which should cover all cases.";
-      assert(false);
-      abort();
+      SURF_FAIL(INTERNAL, EXIT_FAILURE, "Internal error: " << "Fell through switch which should cover all cases.");
   }
 
   WavefrontVertex v = WavefrontVertex(pos_zero, pos, time, a, b);
@@ -152,9 +150,7 @@ compute_velocity(
     LineIntersectionType lit;
     std::tie(lit, intersect) = compute_intersection(la, lb);
     if (lit != LineIntersectionType::ONE) {
-      CANNOTHAPPEN_MSG << "No point intersection between WavefrontEmittingEdges at offset 1.  Bad.";
-      assert(false);
-      abort();
+      SURF_FAIL(INTERNAL, EXIT_FAILURE, "Internal error: " << "No point intersection between WavefrontEmittingEdges at offset 1.  Bad.");
     }
     result = intersect - pos_zero;
   } else {
@@ -166,14 +162,10 @@ compute_velocity(
       if (a.normal == b.normal) {
         result = a.normal;
       } else {
-        NOTIMPL_MSG << "collinear incident wavefront edges with different speeds.";
-        assert(false);
-        exit(1);
+        SURF_FAIL(NOT_IMPLEMENTED, 1, "NOT IMPLEMENTED YET: " << "collinear incident wavefront edges with different speeds.");
       }
     } else {
-      CANNOTHAPPEN_MSG << "This is an infinitely fast vertex.  We should not be in compute_velocity().";
-      assert(false);
-      abort();
+      SURF_FAIL(INTERNAL, EXIT_FAILURE, "Internal error: " << "This is an infinitely fast vertex.  We should not be in compute_velocity().");
     }
   }
   return result;
@@ -210,9 +202,7 @@ std::ostream& operator<<(std::ostream& os, const WavefrontVertex::LineIntersecti
     case WavefrontVertex::LineIntersectionType::ALL:  return os << "ALL";
     case WavefrontVertex::LineIntersectionType::NONE: return os << "NONE";
   }
-  CANNOTHAPPEN_MSG << "Fell through switch which should cover all cases.";
-  assert(false);
-  abort();
+  SURF_FAIL(INTERNAL, EXIT_FAILURE, "Internal error: " << "Fell through switch which should cover all cases.");
 }
 
 std::ostream&

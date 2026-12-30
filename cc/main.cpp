@@ -254,7 +254,12 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  do_surf(*in, *out, restrict_component, skoffset, stats_fd, write_ipe);
+  try {
+    do_surf(*in, *out, restrict_component, skoffset, stats_fd, write_ipe);
+  } catch (const SurfError& e) {
+    /* already logged */
+    return e.exit_code();
+  }
   VLOG(1) << "Did " << CollapseSpec::COUNTER_NT_cmp << " NT comparisons in class CollapseSpec";
   return 0;
 }

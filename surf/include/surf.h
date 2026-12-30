@@ -29,6 +29,8 @@
 #include <assert.h>
 #include <string>
 #include <sstream>
+#include <stdexcept>
+#include <cstdlib>
 
 #define SRF_precondition(X) assert(X)
 
@@ -154,7 +156,31 @@ class WavefrontVertex;
 #define DBG_FUNC_BEGIN(FACILITY) do { DBG_INDENT_INC(); DBG(FACILITY) << "{"; } while (0)
 #define DBG_FUNC_END(FACILITY)   do { DBG(FACILITY) << "}"  ; DBG_INDENT_DEC(); } while (0)
 
-#define NOTIMPL_MSG      LOG(ERROR) << "NOT IMPLEMENTED YET: "
-#define CANNOTHAPPEN_MSG LOG(ERROR) << "I was told this could never happen.  I trusted you! "
+/** Thrown whenever we cannot compute a straight skeleton. */
+class SurfError : public std::runtime_error {
+  public:
+    enum class Kind { INVALID_INPUT, NOT_IMPLEMENTED, INTERNAL };
+
+    SurfError(Kind kind, int exit_code, const std::string& msg)
+      : std::runtime_error(msg)
+      , kind_(kind)
+      , exit_code_(exit_code)
+      {}
+
+    Kind kind() const { return kind_; };
+    /** What a command line program should exit with. */
+    int exit_code() const { return exit_code_; };
+  private:
+    Kind kind_;
+    int exit_code_;
+};
+
+/** Log an error and throw it as a SurfError.  MSG may be a chain of <<-separated items. */
+#define SURF_FAIL(KIND, EXIT_CODE, MSG) do { \
+    std::ostringstream surf_fail_oss__; \
+    surf_fail_oss__ << MSG; \
+    LOG(ERROR) << surf_fail_oss__.str(); \
+    throw SurfError(SurfError::Kind::KIND, EXIT_CODE, surf_fail_oss__.str()); \
+  } while (0)
 
 void setup_logging(int argc, char* argv[], bool debugLogs=true);
