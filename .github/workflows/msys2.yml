@@ -23,7 +23,7 @@ jobs:
         build_type: [Debug, Release]
         numbers: [exact, double]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Install dependencies
@@ -67,7 +67,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: msys2/setup-msys2@v2
@@ -88,9 +88,9 @@ jobs:
       - name: Smoke test without MSYS2 on PATH
         shell: pwsh
         run: |
-          .\dist\surfer.exe test-data\convex03.graphml out.obj
+          .\dist\surfer.exe test-data\special-cases\iso-simple-1.graphml out.obj
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: surfer2-windows-${{ matrix.build_type }}-${{ matrix.numbers }}
           path: dist/
