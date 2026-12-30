@@ -85,10 +85,7 @@ int main(int argc, char **argv) {
 
   for(auto& p : std::filesystem::recursive_directory_iterator(CMAKE_SOURCE_DIR "/test-data")) {
     if (has_suffix(p.path().string(), ".graphml")) {
-      if (!skip.empty() && p.path().string().find(skip) != std::string::npos) {
-        std::cout << "Skipping " << p.path().string() << std::endl;
-        continue;
-      }
+      if (!skip.empty() && p.path().string().find(skip) != std::string::npos) continue;
       input_files.push_back(p.path().string());
     }
   }

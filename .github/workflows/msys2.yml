@@ -51,12 +51,13 @@ jobs:
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           set -o pipefail
+          if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs matching: $SURF_TEST_SKIP"; fi
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
           pids=()
           for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
             GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
-              grep --line-buffered -E '^(Running surfer|Skipping)|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
+              grep --line-buffered -E '^Running surfer|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
             pids+=($!)
           done
           status=0
@@ -116,12 +117,13 @@ jobs:
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           set -o pipefail
+          if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs matching: $SURF_TEST_SKIP"; fi
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
           pids=()
           for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
             GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
-              grep --line-buffered -E '^(Running surfer|Skipping)|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
+              grep --line-buffered -E '^Running surfer|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
             pids+=($!)
           done
           status=0
