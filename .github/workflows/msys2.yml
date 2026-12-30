@@ -14,13 +14,14 @@ concurrency:
 
 jobs:
   test-linux:
+    name: Linux (CGAL ${{ matrix.cgal }}, ${{ matrix.build_type }}, ${{ matrix.numbers }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         cgal: ['5.6.1', '6.2.1']
         build_type: [Debug, Release]
-        double: ['ON', 'OFF']
+        numbers: [exact, double]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,13 +34,13 @@ jobs:
         run: |
           wget -qO- https://github.com/CGAL/cgal/releases/download/v${{ matrix.cgal }}/CGAL-${{ matrix.cgal }}-library.tar.xz | tar -xJ -C "$RUNNER_TEMP"
       - name: Configure
-        run: cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${{ matrix.cgal }}" -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DNT_USE_DOUBLE=${{ matrix.double }}
+        run: cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${{ matrix.cgal }}" -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
       - name: Build
         run: cmake --build build -j"$(nproc)"
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
-        continue-on-error: ${{ matrix.double == 'ON' }}
+        continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
@@ -55,12 +56,13 @@ jobs:
           exit $status
 
   build-windows:
+    name: Windows (${{ matrix.build_type }}, ${{ matrix.numbers }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
         build_type: [Debug, Release]
-        double: ['ON', 'OFF']
+        numbers: [exact, double]
     defaults:
       run:
         shell: msys2 {0}
@@ -74,7 +76,7 @@ jobs:
           update: true
           pacboy: gcc:p cmake:p ninja:p boost:p cgal:p gmp:p mpfr:p gtest:p
       - name: Configure
-        run: cmake -B build -G Ninja -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DNT_USE_DOUBLE=${{ matrix.double }}
+        run: cmake -B build -G Ninja -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
       - name: Build CLI
         run: cmake --build build --target surfer
       - name: Package
@@ -90,7 +92,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
-          name: surfer2-windows-${{ matrix.build_type }}-double_${{ matrix.double }}
+          name: surfer2-windows-${{ matrix.build_type }}-${{ matrix.numbers }}
           path: dist/
           if-no-files-found: error
       - name: Build tests
@@ -98,7 +100,7 @@ jobs:
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
-        continue-on-error: ${{ matrix.double == 'ON' }}
+        continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
