@@ -77,7 +77,16 @@
 
 #include <CGAL/Algebraic_kernel_d_1.h>
 #include <CGAL/Plane_3.h>
+#include <boost/variant.hpp>
 #include <utility>
+#include <variant>
+
+/* CGAL::intersection() yields a boost::variant up to CGAL 5, and a std::variant from CGAL 6 on.
+ * Return a pointer to the held T, or nullptr if the variant holds something else. */
+template <typename T, typename... Ts>
+inline const T* intersection_get(const boost::variant<Ts...>& v) { return boost::get<T>(&v); }
+template <typename T, typename... Ts>
+inline const T* intersection_get(const std::variant<Ts...>& v) { return std::get_if<T>(&v); }
 
 using Point_2 = typename Kernel::Point_2;
 using Line_2 = typename Kernel::Line_2;

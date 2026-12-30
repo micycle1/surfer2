@@ -17,8 +17,15 @@
  */
 #include "gtest/gtest.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <filesystem>
-#include <unistd.h>
+#include <sstream>
+#ifdef _WIN32
+  #include <io.h>
+#else
+  #include <unistd.h>
+#endif
 
 /* defined in main.cpp when SURF_TEST_SUITE is defined */
 int run_surfer(int argc, char *argv[]);
@@ -53,15 +60,18 @@ TEST_P(SurferRunTest, Run) {
 
   args.push_back( /* <dummy> */ "surfer");
   args.push_back(GetParam());
-  args.push_back("/dev/null");
+  #ifdef _WIN32
+    args.push_back("NUL");
+  #else
+    args.push_back("/dev/null");
+  #endif
 
   EXPECT_EXIT(call_surfer(args), ::testing::ExitedWithCode(0), "All done.");
 }
 
-INSTANTIATE_TEST_CASE_P(SurferRunTests,
+INSTANTIATE_TEST_SUITE_P(SurferRunTests,
                         SurferRunTest,
-                        ::testing::ValuesIn(input_files),
-                        );
+                        ::testing::ValuesIn(input_files));
 
 static bool
 has_suffix(const std::string &path, const std::string &suffix) {
@@ -70,10 +80,17 @@ has_suffix(const std::string &path, const std::string &suffix) {
 }
 
 int main(int argc, char **argv) {
+  /* SURF_TEST_SKIP: comma-separated names (without extension) of input files to skip. */
+  std::vector<std::string> skip;
+  if (const char * const skip_env = std::getenv("SURF_TEST_SKIP")) {
+    std::istringstream names(skip_env);
+    for (std::string name; std::getline(names, name, ','); ) skip.push_back(name);
+  }
 
   for(auto& p : std::filesystem::recursive_directory_iterator(CMAKE_SOURCE_DIR "/test-data")) {
-    if (has_suffix(p.path(), ".graphml")) {
-      input_files.push_back(p.path());
+    if (has_suffix(p.path().string(), ".graphml")) {
+      if (std::find(skip.begin(), skip.end(), p.path().stem().string()) != skip.end()) continue;
+      input_files.push_back(p.path().string());
     }
   }
   testing::InitGoogleTest(&argc, argv);

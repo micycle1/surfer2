@@ -78,10 +78,10 @@ WavefrontVertex::
 compute_intersection(const Line_2& a, const Line_2& b) {
   const auto intersect0 = intersection(a, b);
   if (intersect0) {
-    if (const Line_2* s = boost::get<Line_2>(&*intersect0)) {
+    if (const Line_2* s = intersection_get<Line_2>(*intersect0)) {
       return std::make_tuple(LineIntersectionType::ALL, CGAL::ORIGIN);
     } else {
-      const Point_2* p = boost::get<Point_2 >(&*intersect0);
+      const Point_2* p = intersection_get<Point_2>(*intersect0);
       assert(p);
       return std::make_tuple(LineIntersectionType::ONE, *p);
     }

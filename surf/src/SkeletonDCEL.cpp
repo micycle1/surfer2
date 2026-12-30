@@ -204,7 +204,7 @@ arc_offset_get_intersect(const Plane_3& offset_plane, const Halfedge* const he) 
     const Segment_3& s = boost::get<Segment_3>(arc);
     auto intersect = intersection(s, offset_plane);
     assert(intersect);
-    p = boost::get<Point_3>(&*intersect);
+    p = intersection_get<Point_3>(*intersect);
     assert(p);
     p2 = project_plane(*p);
   } else {
@@ -213,7 +213,7 @@ arc_offset_get_intersect(const Plane_3& offset_plane, const Halfedge* const he) 
     const Ray_3& r = boost::get<Ray_3>(arc);
     auto intersect = intersection(r, offset_plane);
     assert(intersect);
-    p = boost::get<Point_3>(&*intersect);
+    p = intersection_get<Point_3>(*intersect);
     assert(p);
     p2 = project_plane(*p);
   }

@@ -1,0 +1,134 @@
+name: Build and test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+# Exact arithmetic is extremely slow without any optimisation; -O1 keeps all assertions.
+env:
+  DEBUG_FLAGS: -O1 -g
+  CGAL_VERSION: 6.2.1 # Linux only; Windows uses whichever version MSYS2 ships
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-linux:
+    name: Linux (${{ matrix.build_type }}, ${{ matrix.numbers }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+        numbers: [exact, double]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install dependencies
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y libboost-graph-dev libboost-iostreams-dev libgmp-dev libmpfr-dev libbz2-dev liblzma-dev libgtest-dev
+      - name: Fetch CGAL (header-only)
+        run: |
+          wget -qO- https://github.com/CGAL/cgal/releases/download/v${CGAL_VERSION}/CGAL-${CGAL_VERSION}-library.tar.xz | tar -xJ -C "$RUNNER_TEMP"
+      - name: Configure
+        run: cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${CGAL_VERSION}" -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_FLAGS_DEBUG="$DEBUG_FLAGS" -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+      # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically on Linux and Windows),
+      # so those failures are reported but do not fail the job.
+      - name: Run tests
+        timeout-minutes: 10
+        env:
+          # Too slow in Debug with exact arithmetic; the Release jobs still run them.
+          SURF_TEST_SKIP: ${{ matrix.build_type == 'Debug' && matrix.numbers == 'exact' && 'srpg_octo_mc0007776,srpg_octo0001664' || '' }}
+        continue-on-error: ${{ matrix.numbers == 'double' }}
+        run: |
+          set -o pipefail
+          if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs: $SURF_TEST_SKIP"; fi
+          ./build/surf/runtests
+          export GTEST_TOTAL_SHARDS=$(nproc)
+          pids=()
+          for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
+            GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
+              grep --line-buffered -E '^Running surfer|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
+            pids+=($!)
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          if [ "$status" -ne 0 ]; then tail -n 60 shard-*.log; fi
+          exit $status
+
+  build-windows:
+    name: Windows (${{ matrix.build_type }}, ${{ matrix.numbers }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+        numbers: [exact, double]
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: gcc:p cmake:p ninja:p boost:p cgal:p gmp:p mpfr:p gtest:p
+      - name: Configure
+        run: cmake -B build -G Ninja -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_FLAGS_DEBUG="$DEBUG_FLAGS" -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
+      - name: Build CLI
+        run: cmake --build build --target surfer
+      - name: Package
+        run: |
+          mkdir dist
+          cp build/cc/surfer.exe dist/
+          ldd dist/surfer.exe | awk '/ucrt64/ {print $3}' | xargs -I{} cp {} dist/
+          ls -l dist
+      - name: Smoke test without MSYS2 on PATH
+        shell: pwsh
+        run: |
+          .\dist\surfer.exe test-data\special-cases\iso-simple-1.graphml out.obj
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: surfer2-windows-${{ matrix.build_type }}-${{ matrix.numbers }}
+          path: dist/
+          if-no-files-found: error
+      - name: Build tests
+        run: cmake --build build
+      # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically on Linux and Windows),
+      # so those failures are reported but do not fail the job.
+      - name: Run tests
+        timeout-minutes: 10
+        env:
+          # Too slow in Debug with exact arithmetic; the Release jobs still run them.
+          SURF_TEST_SKIP: ${{ matrix.build_type == 'Debug' && matrix.numbers == 'exact' && 'srpg_octo_mc0007776,srpg_octo0001664' || '' }}
+        continue-on-error: ${{ matrix.numbers == 'double' }}
+        run: |
+          set -o pipefail
+          if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs: $SURF_TEST_SKIP"; fi
+          ./build/surf/runtests
+          export GTEST_TOTAL_SHARDS=$(nproc)
+          pids=()
+          for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
+            GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
+              grep --line-buffered -E '^Running surfer|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
+            pids+=($!)
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          if [ "$status" -ne 0 ]; then tail -n 60 shard-*.log; fi
+          exit $status

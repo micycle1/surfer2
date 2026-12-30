@@ -39,13 +39,16 @@
   #define assert_expensive_eq_ptr(X, Y) assert( (X) == (Y) )
 #else
   #define assert_expensive(X) assert(true)
-  #define assert_expensive_eq(X, Y) assert( abs(CGAL::to_double(X) - CGAL::to_double(Y)) <= 0.0 )
-  #define assert_expensive_ge(X, Y) assert( CGAL::to_double(X) - CGAL::to_double(Y) >= 0.0 )
+  /* Compare cheap double approximations first.  Equal exact numbers may have slightly
+   * different approximations, so only if those disagree do the exact comparison. */
+  #define assert_expensive_eq(X, Y) assert( abs(CGAL::to_double(X) - CGAL::to_double(Y)) <= 0.0 || (X) == (Y) )
+  #define assert_expensive_ge(X, Y) assert( CGAL::to_double(X) - CGAL::to_double(Y) >= 0.0 || (X) >= (Y) )
   #define assert_expensive_eq_ptr(X, Y) { \
     const Point_2& __p(X); \
     const Point_2& __q(Y); \
-    assert( abs(CGAL::to_double(__p.x()) - CGAL::to_double(__q.x())) <= 0.0 && \
-            abs(CGAL::to_double(__p.y()) - CGAL::to_double(__q.y())) <= 0.0); \
+    assert( (abs(CGAL::to_double(__p.x()) - CGAL::to_double(__q.x())) <= 0.0 && \
+             abs(CGAL::to_double(__p.y()) - CGAL::to_double(__q.y())) <= 0.0) || \
+            __p == __q ); \
     }
 #endif
 
