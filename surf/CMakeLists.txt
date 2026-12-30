@@ -119,8 +119,10 @@ if(NOT NT_USE_DOUBLE)
     VISIBILITY_INLINES_HIDDEN ON
     PUBLIC_HEADER include/surfer_c.h )
   if(UNIX AND NOT APPLE)
-    # Do not export symbols of the static libraries we contain.
-    target_link_libraries(surfer_c PRIVATE "-Wl,--exclude-libs,ALL")
+    # Export only our own functions, not those of the libraries we contain.
+    set(SURFER_C_EXPORTS "${CMAKE_CURRENT_SOURCE_DIR}/src/surfer_c.map")
+    target_link_options(surfer_c PRIVATE "-Wl,--version-script=${SURFER_C_EXPORTS}")
+    set_target_properties(surfer_c PROPERTIES LINK_DEPENDS "${SURFER_C_EXPORTS}")
   endif()
   if(SURFER_C_STANDALONE)
     if(WIN32)

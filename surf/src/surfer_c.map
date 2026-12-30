@@ -1,0 +1,4 @@
+{
+  global: surfer_*;
+  local: *;
+};
