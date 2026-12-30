@@ -1,0 +1,142 @@
+name: Java
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+env:
+  CGAL_VERSION: 6.2.1 # Linux only; Windows uses whichever version MSYS2 ships
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-linux:
+    name: Native library (linux-${{ matrix.arch }})
+    # The oldest one there is, since the library needs at least the glibc it was built with.
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install dependencies
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y libboost-graph-dev libboost-iostreams-dev libgmp-dev libmpfr-dev
+      - name: Fetch CGAL (header-only)
+        run: |
+          wget -qO- https://github.com/CGAL/cgal/releases/download/v${CGAL_VERSION}/CGAL-${CGAL_VERSION}-library.tar.xz | tar -xJ -C "$RUNNER_TEMP"
+      - name: Build
+        run: |
+          cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${CGAL_VERSION}" -DLIB_ONLY=ON -DCMAKE_BUILD_TYPE=Release -DSURFER_C_STANDALONE=ON \
+            -DGMP_LIBRARIES="$(gcc -print-file-name=libgmp.a)" -DMPFR_LIBRARIES="$(gcc -print-file-name=libmpfr.a)"
+          cmake --build build -j"$(nproc)" --target surfer_c
+          mkdir dist
+          cp build/surf/libsurfer_c.so dist/
+      - name: Check that it needs only glibc
+        run: |
+          ls -l dist
+          objdump -p dist/libsurfer_c.so | grep NEEDED
+          echo "Newest glibc symbols: $(objdump -T dist/libsurfer_c.so | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"
+          if objdump -p dist/libsurfer_c.so | grep NEEDED | grep -vE 'libc\.so|libm\.so|ld-linux'; then exit 1; fi
+          # Nothing but our own functions may be visible.
+          if nm -D --defined-only dist/libsurfer_c.so | grep -v ' surfer_'; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-linux-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+
+  native-windows:
+    name: Native library (windows-x86_64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: gcc:p cmake:p ninja:p boost:p cgal:p gmp:p mpfr:p
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DLIB_ONLY=ON -DCMAKE_BUILD_TYPE=Release -DSURFER_C_STANDALONE=ON \
+            -DGMP_LIBRARIES="$(cygpath -m /ucrt64/lib/libgmp.a)" -DMPFR_LIBRARIES="$(cygpath -m /ucrt64/lib/libmpfr.a)"
+          cmake --build build --target surfer_c
+          mkdir dist
+          cp build/surf/libsurfer_c.dll dist/
+      - name: Check that it needs only Windows
+        run: |
+          ls -l dist
+          objdump -p dist/libsurfer_c.dll | grep 'DLL Name'
+          if objdump -p dist/libsurfer_c.dll | grep 'DLL Name' | grep -viE 'kernel32|api-ms-win-crt'; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-windows-x86_64
+          path: dist/
+          if-no-files-found: error
+
+  jar:
+    name: Jar (${{ matrix.runner }}, Java ${{ matrix.java }})
+    needs: [native-linux, native-windows]
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, windows-latest]
+        java: [22, 25]
+        include:
+          - { runner: ubuntu-24.04-arm, java: 25 }
+    defaults:
+      run:
+        shell: bash
+        working-directory: java
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+          cache-dependency-path: java/pom.xml
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Collect native libraries
+        run: |
+          mkdir natives
+          for d in ../artifacts/native-*; do cp -r "$d" "natives/$(basename "$d" | sed 's/^native-//')"; done
+          ls -lR natives
+      - name: Build and test
+        timeout-minutes: 10
+        run: mvn -B -ntp package
+      - name: Run the example with only the jar
+        run: |
+          mkdir "$RUNNER_TEMP/empty"
+          cp target/surfer2.jar examples/Roof.java "$RUNNER_TEMP/empty"
+          cd "$RUNNER_TEMP/empty"
+          java --enable-native-access=ALL-UNNAMED -cp surfer2.jar Roof.java | tee roof.obj
+          test "$(grep -c '^f' roof.obj)" = 6
+      - uses: actions/upload-artifact@v7
+        if: matrix.runner == 'ubuntu-22.04' && matrix.java == 22
+        with:
+          name: surfer2-jar
+          path: java/target/surfer2.jar
+          if-no-files-found: error

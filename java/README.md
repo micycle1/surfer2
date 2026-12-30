@@ -1,0 +1,43 @@
+# surfer2 for Java
+
+Straight skeletons of polygons and planar straight-line graphs, with optional edge weights and offset curves.
+Results come from surfer2's exact arithmetic, rounded to doubles at the very end.
+
+Requires Java 22 or later. The jar includes the native library for Windows (x86_64) and Linux (x86_64 and
+aarch64, glibc 2.35 or later), and has no dependencies.
+
+```java
+double[] house = { 0, 0, 10, 0, 10, 4, 4, 4, 4, 9, 0, 9 };
+StraightSkeleton skeleton = StraightSkeleton.ofPolygon(house) // holes can follow
+		.weights(1, 1, 2, 1, 1, 1)                    // optional: speed of each edge
+		.offsets(0.5, 1)                              // optional: also compute offset curves
+		.compute();
+
+for (int f = 0; f < skeleton.faceCount(); f++) {
+	int edge = skeleton.faceEdge(f);
+	for (int v : skeleton.face(f)) {
+		// skeleton.x(v), skeleton.y(v), skeleton.time(v)
+	}
+}
+double[] segments = skeleton.offset(0); // x0, y0, x1, y1, ...
+```
+
+`ofPolygon` computes the inside. `ofGraph` takes any set of edges that meet only at vertices.
+See [examples/Roof.java](examples/Roof.java) for a complete program.
+
+Run with `--enable-native-access=ALL-UNNAMED`. Without it, Java prints a warning, and a future version will refuse
+to call native code.
+
+## Building
+
+The workflow "Java" builds the native libraries and the jar. To do it yourself, build the C library in the parent
+directory with `-DLIB_ONLY=ON -DCMAKE_BUILD_TYPE=Release -DSURFER_C_STANDALONE=ON` (target `surfer_c`), copy it to
+`natives/windows-x86_64/libsurfer_c.dll`, `natives/linux-x86_64/libsurfer_c.so` or
+`natives/linux-aarch64/libsurfer_c.so`, and run `mvn package`.
+
+To use a library outside of the jar, for example on another platform, set the system property
+`surfer2.library.path` to its path.
+
+## License
+
+GPL v3 or later, like surfer2. The native library also contains CGAL (GPL and LGPL), and GMP and MPFR (LGPL).

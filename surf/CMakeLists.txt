@@ -122,6 +122,13 @@ if(NOT NT_USE_DOUBLE)
     # Do not export symbols of the static libraries we contain.
     target_link_libraries(surfer_c PRIVATE "-Wl,--exclude-libs,ALL")
   endif()
+  if(SURFER_C_STANDALONE)
+    if(WIN32)
+      target_link_options(surfer_c PRIVATE -static -s)
+    else()
+      target_link_options(surfer_c PRIVATE -static-libgcc -static-libstdc++ -s)
+    endif()
+  endif()
 endif()
 
 #### TESTING ##
