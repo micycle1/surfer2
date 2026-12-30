@@ -89,7 +89,7 @@ public final class StraightSkeleton {
 	 * Starts with a planar straight-line graph, of which all components will be computed.
 	 *
 	 * @param vertices x and y for each vertex; vertices must be distinct, and each must
-	 *                 be used by an edge
+	 *                 be used by an edge; they cannot all be on one line
 	 * @param edges    two vertex indices for each edge; edges may only meet at vertices
 	 */
 	public static Builder ofGraph(double[] vertices, int[] edges) {

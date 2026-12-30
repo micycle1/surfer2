@@ -69,7 +69,8 @@ SURFER_API const char* surfer_last_error(void);
 /** Compute the straight skeleton of a planar straight-line graph.
  *
  * vertices:     x and y for each vertex, so 2 * num_vertices values.  Every vertex
- *               must be distinct and used by at least one edge.
+ *               must be distinct and used by at least one edge, and they cannot all be
+ *               on one line.
  * edges:        two vertex indices for each edge, so 2 * num_edges values.
  * weights:      one positive speed for each edge, or NULL if all should be 1.
  * component:    -1 for the skeleton of the entire plane, or the index of the only

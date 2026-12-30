@@ -124,10 +124,13 @@ class StraightSkeletonTest {
 
 	@Test
 	void graphWithLooseEnds() {
-		final StraightSkeleton s = StraightSkeleton.ofGraph(new double[] { 0, 0, 3, 1 }, new int[] { 0, 1 }).compute();
-		/* Two sides and two ends. */
-		assertEquals(4, s.faceCount());
-		assertEquals(2, IntStream.range(0, 4).filter(f -> s.faceEdge(f) == StraightSkeleton.NO_EDGE).count());
+		final double[] vertices = { 0, 0, 3, 0, 3, 2 };
+		final int[] edges = { 0, 1, 1, 2 };
+		final StraightSkeleton s = StraightSkeleton.ofGraph(vertices, edges).compute();
+		/* Two sides for each edge, and two ends. */
+		assertEquals(6, s.faceCount());
+		assertDistances(s, vertices, edges, null);
+		assertEquals(2, IntStream.range(0, 6).filter(f -> s.faceEdge(f) == StraightSkeleton.NO_EDGE).count());
 	}
 
 	@Test
@@ -147,6 +150,9 @@ class StraightSkeletonTest {
 		final SkeletonException e = assertThrows(SkeletonException.class, () -> StraightSkeleton.ofPolygon(bowTie).compute());
 		assertEquals(SkeletonException.Reason.INVALID_INPUT, e.reason());
 		assertTrue(e.getMessage().contains("intersection"), e.getMessage());
+
+		final double[] line = { 0, 0, 3, 1 };
+		assertThrows(SkeletonException.class, () -> StraightSkeleton.ofGraph(line, new int[] { 0, 1 }).compute());
 
 		assertEquals(4, StraightSkeleton.ofPolygon(SQUARE).compute().faceCount());
 	}
