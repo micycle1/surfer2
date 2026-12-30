@@ -42,7 +42,7 @@ jobs:
       - name: Build
         run: |
           cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${CGAL_VERSION}" -DLIB_ONLY=ON -DCMAKE_BUILD_TYPE=Release -DSURFER_C_STANDALONE=ON \
-            -DGMP_LIBRARIES="$(gcc -print-file-name=libgmp.a)" -DMPFR_LIBRARIES="$(gcc -print-file-name=libmpfr.a)"
+            -DGMP_LIBRARY_RELEASE="$(gcc -print-file-name=libgmp.a)" -DMPFR_LIBRARIES="$(gcc -print-file-name=libmpfr.a)"
           cmake --build build -j"$(nproc)" --target surfer_c
           mkdir dist
           cp build/surf/libsurfer_c.so dist/
@@ -78,7 +78,7 @@ jobs:
       - name: Build
         run: |
           cmake -B build -G Ninja -DLIB_ONLY=ON -DCMAKE_BUILD_TYPE=Release -DSURFER_C_STANDALONE=ON \
-            -DGMP_LIBRARIES="$(cygpath -m /ucrt64/lib/libgmp.a)" -DMPFR_LIBRARIES="$(cygpath -m /ucrt64/lib/libmpfr.a)"
+            -DGMP_LIBRARY_RELEASE="$(cygpath -m /ucrt64/lib/libgmp.a)" -DMPFR_LIBRARIES="$(cygpath -m /ucrt64/lib/libmpfr.a)"
           cmake --build build --target surfer_c
           mkdir dist
           cp build/surf/libsurfer_c.dll dist/

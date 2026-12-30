@@ -114,7 +114,7 @@ option(HEAP_STATS                 "Gather stats on heap properties" OFF)
 
 option(BUILD_SHARED_LIBS          "Build surflib as a shared library" OFF)
 option(LIB_ONLY                   "Build surflib only, no gui or cli" OFF)
-# Set GMP_LIBRARIES and MPFR_LIBRARIES to static libraries to include those as well.
+# Set GMP_LIBRARY_RELEASE and MPFR_LIBRARIES to static libraries to include those as well.
 option(SURFER_C_STANDALONE        "Include the C++ runtime in the C library, for use from other languages" OFF)
 option(BUILD_CLI                  "Build the CLI application (cc) instead of GUI+CLI" OFF)
 
