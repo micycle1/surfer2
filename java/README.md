@@ -4,7 +4,7 @@ Straight skeletons of polygons and planar straight-line graphs, with optional ed
 Results come from surfer2's exact arithmetic, rounded to doubles at the very end.
 
 Requires Java 22 or later. The jar includes the native library for Windows (x86_64) and Linux (x86_64 and
-aarch64, glibc 2.35 or later), and has no dependencies.
+aarch64, glibc 2.34 or later), and has no dependencies.
 
 ```java
 double[] house = { 0, 0, 10, 0, 10, 4, 4, 4, 4, 9, 0, 9 };
