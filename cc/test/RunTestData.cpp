@@ -17,6 +17,7 @@
  */
 #include "gtest/gtest.h"
 
+#include <algorithm>
 #include <filesystem>
 #ifdef _WIN32
   #include <io.h>

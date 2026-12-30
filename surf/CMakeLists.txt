@@ -77,7 +77,10 @@ target_include_directories(surflib PRIVATE include)
 target_include_directories(surflib PRIVATE src)
 
 # Only compile the checks below, and make sure they find the same CGAL as we do.
+# CGAL's own headers do not build with our -Werror=switch-enum, so drop it for the checks.
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+set(SURF_SAVED_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+string(REPLACE "-Werror=switch-enum" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 try_compile(HAVE_INTERSECTION_OF_CONSTRAINTS_EXCEPTION
   "${CMAKE_BINARY_DIR}/temp"
   SOURCES "${PROJECT_SOURCE_DIR}/../cmake/tests/test_CGAL__Intersection_of_constraints_exception.cpp"
@@ -91,6 +94,7 @@ check_type_size("CGAL::No_constraint_intersection_tag" CGAL_NO_CONSTRAINT_INTERS
 set(CMAKE_EXTRA_INCLUDE_FILES)
 set(CMAKE_REQUIRED_INCLUDES)
 unset(CMAKE_TRY_COMPILE_TARGET_TYPE)
+set(CMAKE_CXX_FLAGS "${SURF_SAVED_CXX_FLAGS}")
 
 
 configure_file (

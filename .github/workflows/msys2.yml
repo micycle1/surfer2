@@ -34,8 +34,6 @@ jobs:
           wget -qO- https://github.com/CGAL/cgal/releases/download/v${{ matrix.cgal }}/CGAL-${{ matrix.cgal }}-library.tar.xz | tar -xJ -C "$RUNNER_TEMP"
       - name: Configure
         run: cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${{ matrix.cgal }}" -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DNT_USE_DOUBLE=${{ matrix.double }}
-      - name: Show failed feature checks
-        run: grep -nE 'error:|fatal' build/CMakeFiles/CMakeConfigureLog.yaml | head -20 || true
       - name: Build
         run: cmake --build build -j"$(nproc)"
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
