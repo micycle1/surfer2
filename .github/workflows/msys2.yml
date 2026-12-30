@@ -1,0 +1,58 @@
+name: MSYS2 build (experiment)
+
+on:
+  push:
+    branches: [experiment]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+        double: ['ON', 'OFF']
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: gcc:p cmake:p ninja:p boost:p cgal:p gmp:p mpfr:p gtest:p
+      - name: Configure
+        run: cmake -B build -G Ninja -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DNT_USE_DOUBLE=${{ matrix.double }}
+      - name: Build CLI
+        run: cmake --build build --target surfer
+      - name: Package
+        run: |
+          mkdir dist
+          cp build/cc/surfer.exe dist/
+          ldd dist/surfer.exe | awk '/ucrt64/ {print $3}' | xargs -I{} cp {} dist/
+          ls -l dist
+      - name: Smoke test without MSYS2 on PATH
+        shell: pwsh
+        run: |
+          .\dist\surfer.exe test-data\convex03.graphml out.obj
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: surfer2-windows-${{ matrix.build_type }}-double_${{ matrix.double }}
+          path: dist/
+          if-no-files-found: error
+      - name: Build tests
+        run: cmake --build build
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
