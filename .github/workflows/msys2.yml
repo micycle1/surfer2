@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
-        timeout-minutes: 20
+        timeout-minutes: 4 # diagnostic run: srpg_octo_mc0007776 does not finish in Debug exact
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           set -o pipefail
@@ -53,7 +53,7 @@ jobs:
           pids=()
           for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
             GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
-              grep --line-buffered -E '^Running surfer|^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
+              grep --line-buffered -E '^Running surfer|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
             pids+=($!)
           done
           status=0
@@ -106,7 +106,7 @@ jobs:
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
-        timeout-minutes: 20
+        timeout-minutes: 4 # diagnostic run: srpg_octo_mc0007776 does not finish in Debug exact
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           set -o pipefail
@@ -115,7 +115,7 @@ jobs:
           pids=()
           for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
             GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
-              grep --line-buffered -E '^Running surfer|^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
+              grep --line-buffered -E '^Running surfer|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
             pids+=($!)
           done
           status=0
