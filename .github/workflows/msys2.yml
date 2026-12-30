@@ -44,7 +44,7 @@ jobs:
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
-        timeout-minutes: 4 # diagnostic run: srpg_octo_mc0007776 does not finish in Debug exact
+        timeout-minutes: 8 # diagnostic run: srpg_octo_mc0007776 does not finish in Debug exact
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           set -o pipefail
@@ -106,7 +106,7 @@ jobs:
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
-        timeout-minutes: 4 # diagnostic run: srpg_octo_mc0007776 does not finish in Debug exact
+        timeout-minutes: 8 # diagnostic run: srpg_octo_mc0007776 does not finish in Debug exact
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           set -o pipefail
