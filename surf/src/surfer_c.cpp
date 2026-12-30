@@ -179,7 +179,9 @@ compute(const Arguments& args) {
     const SkeletonDCELHalfedge* he = base;
     uint32_t edge = SURFER_NO_EDGE;
     bool unbounded = false;
+    bool ignored = false;
     do {
+      ignored |= he->is_input() && !he->is_emanating_input();
       if (he->vertex()->has_null_point()) {
         /* This one is at infinity; begin with the node after it. */
         unbounded = true;
@@ -189,6 +191,8 @@ compute(const Arguments& args) {
       }
       he = he->next();
     } while (he != base);
+    /* If we do only one component, a filler face covers the other side of its input edges. */
+    if (ignored) continue;
 
     he = start;
     do {

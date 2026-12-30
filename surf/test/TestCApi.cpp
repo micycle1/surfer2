@@ -157,6 +157,11 @@ TEST(CApiTest, SquareComponents) {
   ASSERT_EQ(square().compute(right, 1), SURFER_OK) << surfer_last_error();
   EXPECT_EQ(surfer_result_num_faces(left.get()), 4u);
   EXPECT_EQ(surfer_result_num_faces(right.get()), 4u);
+  for (const Result* r : { &left, &right }) {
+    std::vector<uint32_t> edges(surfer_result_face_edges(r->get()), surfer_result_face_edges(r->get()) + 4);
+    std::sort(edges.begin(), edges.end());
+    EXPECT_EQ(edges, (std::vector<uint32_t>{0, 1, 2, 3}));
+  }
   /* Only one of them is the inside. */
   EXPECT_NE(has_vertex(left.get(), 1, 1, 1), has_vertex(right.get(), 1, 1, 1));
 }
@@ -198,6 +203,7 @@ TEST(CApiTest, RejectsBadInputAndRecovers) {
   const std::vector<Input> bad = {
     { {0,0, 2,2, 2,0, 0,2}, {0,1, 2,3}, {} },               // edges cross
     { {0,0, 2,0, 2,2, 1,0}, {0,1, 1,2, 2,0, 3,2}, {} },     // a vertex is on another edge
+    { {0,0, 2,0, 2,2, 1,0}, {1,2, 2,0, 3,2, 0,1}, {} },     // the same, but not on the first edge
     { {0,0, 2,0, 2,2, 0,0}, {0,1, 1,2, 2,3}, {} },          // two vertices at the same location
     { {0,0, 1,0, 2,0}, {0,1, 1,2}, {} },                    // everything is on one line
   };
@@ -283,7 +289,8 @@ TEST_P(CApiFileTest, MatchesCli) {
     }
   }
 
-  const double distance = max_time / 3;
+  /* If nothing ever collapses, then all nodes are at time 0. */
+  const double distance = max_time > 0 ? max_time / 3 : 1;
   Result r;
   ASSERT_EQ(in.compute(r, -1, {distance}), SURFER_OK) << surfer_last_error();
 

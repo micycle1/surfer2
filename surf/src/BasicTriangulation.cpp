@@ -193,6 +193,12 @@ initialize(const BasicInput& input) {
     SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Cannot handle input of dimension less than 2.");
   }
   assert(number_of_faces() > 0);
+  /* An edge that passes through another vertex is split there, so the edge itself does not exist. */
+  for (const auto& e : input.edges()) {
+    if (!is_edge(ct_vertex_handles[e.u], ct_vertex_handles[e.v])) {
+      SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Invalid input: Another vertex is on the interior of edge (" << e.u << ", " << e.v << ").");
+    }
+  }
   tag_components( ct_vertex_handles[input.edges()[0].u], ct_vertex_handles[input.edges()[0].v] );
 
   DBG_FUNC_END(DBG_INPUT);
