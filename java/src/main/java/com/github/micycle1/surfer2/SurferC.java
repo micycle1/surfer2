@@ -62,10 +62,12 @@ final class SurferC {
 	static Result compute(double[] vertices, int[] edges, double[] weights, int component, double[] offsets) {
 		try (Arena arena = Arena.ofConfined()) {
 			final MemorySegment out = arena.allocate(ADDRESS);
+			/* invokeExact would see a conditional expression as an Object. */
+			final MemorySegment weightsOrNull = weights == null ? MemorySegment.NULL : arena.allocateFrom(JAVA_DOUBLE, weights);
 			final int status = (int) COMPUTE.invokeExact(
 					arena.allocateFrom(JAVA_DOUBLE, vertices), vertices.length / 2L,
 					arena.allocateFrom(JAVA_INT, edges), edges.length / 2L,
-					weights == null ? MemorySegment.NULL : arena.allocateFrom(JAVA_DOUBLE, weights),
+					weightsOrNull,
 					component,
 					arena.allocateFrom(JAVA_DOUBLE, offsets), (long) offsets.length,
 					out);
