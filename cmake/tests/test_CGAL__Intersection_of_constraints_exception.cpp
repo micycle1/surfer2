@@ -2,8 +2,9 @@
 
 #include <CGAL/Constrained_Delaunay_triangulation_2.h>
 
-#include <CGAL/Exact_predicates_exact_constructions_kernel_with_sqrt.h>
-using Kernel  = CGAL::Exact_predicates_exact_constructions_kernel_with_sqrt;
+// The exception does not depend on the kernel, so use one that needs no CORE/GMP setup.
+#include <CGAL/Simple_cartesian.h>
+using Kernel  = CGAL::Simple_cartesian<double>;
 using T = CGAL::Constrained_Delaunay_triangulation_2<Kernel>;
 
 int main(int, char**) {
