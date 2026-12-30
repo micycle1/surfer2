@@ -1,6 +1,8 @@
 package com.github.micycle1.surfer2;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +17,8 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.w3c.dom.Element;
 
 /** Checks the geometry of the skeletons of the sample files of surfer2. */
@@ -44,6 +48,12 @@ class SampleFilesTest {
 				.findFirst().orElse(defaultValue);
 	}
 
+	/** Short enough for something to be left, and unlikely to be exactly when something happens. */
+	private static double offsetTime(double[] vertices) {
+		final double extent = Arrays.stream(vertices).max().getAsDouble() - Arrays.stream(vertices).min().getAsDouble();
+		return extent * 0.0123456789;
+	}
+
 	@ParameterizedTest
 	@MethodSource("files")
 	void facesAreAtTheRightDistance(String file) throws Exception {
@@ -63,7 +73,8 @@ class SampleFilesTest {
 				.flatMap(e -> Stream.of(e.getAttribute("source"), e.getAttribute("target"))).mapToInt(index::get).toArray();
 		final double[] weights = edgeElements.stream().mapToDouble(e -> data(e, "w", 1)).toArray();
 
-		final StraightSkeleton s = StraightSkeleton.ofGraph(vertices, edges).weights(weights).compute();
+		final StraightSkeleton s = StraightSkeleton.ofGraph(vertices, edges).weights(weights)
+				.offsets(offsetTime(vertices)).compute();
 
 		StraightSkeletonTest.assertDistances(s, vertices, edges, weights);
 		final int[] facesPerEdge = new int[weights.length];
@@ -75,5 +86,13 @@ class SampleFilesTest {
 		final int[] two = new int[weights.length];
 		Arrays.fill(two, 2);
 		assertArrayEquals(two, facesPerEdge);
+
+		/* All offset curves must be closed, so they are the same as the boundary of what they enclose. */
+		final GeometryFactory factory = new GeometryFactory();
+		final double length = JtsSkeleton.offsetLines(s, 0, factory).getLength();
+		assertTrue(length > 0);
+		final Geometry area = JtsSkeleton.offsetArea(s, 0, factory);
+		assertTrue(area.isValid());
+		assertEquals(length, area.getLength(), 1e-9 * length);
 	}
 }

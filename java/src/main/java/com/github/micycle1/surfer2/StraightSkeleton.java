@@ -2,6 +2,8 @@ package com.github.micycle1.surfer2;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -50,7 +52,7 @@ public final class StraightSkeleton {
 	 * Each ring lists x and y of each of its vertices, in either direction. Repeating
 	 * the first vertex at the end is optional. Vertices are numbered consecutively over
 	 * all rings, without such repetitions, and edge <i>i</i> goes from vertex <i>i</i>
-	 * to the next one on the same ring.
+	 * to the next one on the same ring. Rings may touch, but only at vertices of both.
 	 *
 	 * @param outer the outer ring
 	 * @param holes rings on the inside of the outer one
@@ -64,17 +66,17 @@ public final class StraightSkeleton {
 			size += rings[i + 1].length;
 		}
 
-		final double[] vertices = new double[size];
+		/* Rings may touch at a vertex, which then has to become a single one. */
+		final VertexIndex vertices = new VertexIndex(size / 2);
 		final int[] edges = new int[size];
-		int start = 0;
+		int e = 0;
 		for (double[] ring : rings) {
-			final int count = ring.length / 2;
-			System.arraycopy(ring, 0, vertices, 2 * start, ring.length);
-			for (int i = 0; i < count; i++) {
-				edges[2 * (start + i)] = start + i;
-				edges[2 * (start + i) + 1] = start + (i + 1) % count;
+			for (int i = 0, j; i < ring.length; i = j) {
+				j = i + 2;
+				final int next = j % ring.length;
+				edges[e++] = vertices.add(ring[i], ring[i + 1]);
+				edges[e++] = vertices.add(ring[next], ring[next + 1]);
 			}
-			start += count;
 		}
 
 		/*
@@ -82,7 +84,7 @@ public final class StraightSkeleton {
 		 * vertex. That is the inside for a counterclockwise ring. For a clockwise one, start
 		 * with the closing edge, as it is the only one that has its vertices the other way.
 		 */
-		return new Builder(vertices, edges, isClockwise(rings[0]) ? rings[0].length / 2 : 0).component(0);
+		return new Builder(vertices.toArray(), edges, isClockwise(rings[0]) ? rings[0].length / 2 : 0).component(0);
 	}
 
 	/**
@@ -299,6 +301,40 @@ public final class StraightSkeleton {
 			}
 		}
 		return Arrays.copyOf(ring, n);
+	}
+
+	/** Numbers distinct vertices in the order in which they first appear. */
+	static final class VertexIndex {
+
+		private record Vertex(double x, double y) {
+		}
+
+		private final Map<Vertex, Integer> indices;
+		private double[] vertices;
+
+		VertexIndex(int expectedSize) {
+			indices = HashMap.newHashMap(expectedSize);
+			vertices = new double[2 * Math.max(expectedSize, 8)];
+		}
+
+		int add(double x, double y) {
+			final int next = indices.size();
+			/* Adding zero turns -0.0 into 0.0; records tell them apart. */
+			final Integer known = indices.putIfAbsent(new Vertex(x + 0.0, y + 0.0), next);
+			if (known != null) {
+				return known;
+			}
+			if (2 * next == vertices.length) {
+				vertices = Arrays.copyOf(vertices, 2 * vertices.length);
+			}
+			vertices[2 * next] = x;
+			vertices[2 * next + 1] = y;
+			return next;
+		}
+
+		double[] toArray() {
+			return Arrays.copyOf(vertices, 2 * indices.size());
+		}
 	}
 
 	/** Exact, since a wrong answer would silently get us the outside. */

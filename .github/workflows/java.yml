@@ -2,7 +2,7 @@ name: Java
 
 on:
   push:
-    branches: [master]
+    branches: [master, java]
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -112,16 +112,13 @@ jobs:
           if-no-files-found: error
 
   jar:
-    name: Jar (${{ matrix.runner }}, Java ${{ matrix.java }})
+    name: Jar (${{ matrix.runner }})
     needs: [native-linux, native-windows]
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-22.04, windows-latest]
-        java: [22, 25]
-        include:
-          - { runner: ubuntu-24.04-arm, java: 25 }
+        runner: [ubuntu-22.04, ubuntu-22.04-arm, windows-latest]
     defaults:
       run:
         shell: bash
@@ -131,7 +128,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: 22
           cache: maven
           cache-dependency-path: java/pom.xml
       - uses: actions/download-artifact@v8
@@ -153,7 +150,7 @@ jobs:
           java --enable-native-access=ALL-UNNAMED -cp surfer2.jar Roof.java | tee roof.obj
           test "$(grep -c '^f' roof.obj)" = 6
       - uses: actions/upload-artifact@v7
-        if: matrix.runner == 'ubuntu-22.04' && matrix.java == 22
+        if: matrix.runner == 'ubuntu-22.04'
         with:
           name: surfer2-jar
           path: java/target/surfer2.jar
