@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <sstream>
 #ifdef _WIN32
   #include <io.h>
 #else
@@ -79,13 +80,16 @@ has_suffix(const std::string &path, const std::string &suffix) {
 }
 
 int main(int argc, char **argv) {
-  /* Skip input files whose path contains this string, if set. */
-  const char * const skip_env = std::getenv("SURF_TEST_SKIP");
-  const std::string skip = skip_env ? skip_env : "";
+  /* SURF_TEST_SKIP: comma-separated names (without extension) of input files to skip. */
+  std::vector<std::string> skip;
+  if (const char * const skip_env = std::getenv("SURF_TEST_SKIP")) {
+    std::istringstream names(skip_env);
+    for (std::string name; std::getline(names, name, ','); ) skip.push_back(name);
+  }
 
   for(auto& p : std::filesystem::recursive_directory_iterator(CMAKE_SOURCE_DIR "/test-data")) {
     if (has_suffix(p.path().string(), ".graphml")) {
-      if (!skip.empty() && p.path().string().find(skip) != std::string::npos) continue;
+      if (std::find(skip.begin(), skip.end(), p.path().stem().string()) != skip.end()) continue;
       input_files.push_back(p.path().string());
     }
   }

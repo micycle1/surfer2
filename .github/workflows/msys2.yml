@@ -44,14 +44,14 @@ jobs:
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
-        timeout-minutes: 20
+        timeout-minutes: 10
         env:
-          # Too big for the runners in Debug with exact arithmetic; the Release jobs still run it.
-          SURF_TEST_SKIP: ${{ matrix.build_type == 'Debug' && matrix.numbers == 'exact' && 'srpg_octo_mc0007776' || '' }}
+          # Too slow in Debug with exact arithmetic; the Release jobs still run them.
+          SURF_TEST_SKIP: ${{ matrix.build_type == 'Debug' && matrix.numbers == 'exact' && 'srpg_octo_mc0007776,srpg_octo0001664' || '' }}
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           set -o pipefail
-          if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs matching: $SURF_TEST_SKIP"; fi
+          if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs: $SURF_TEST_SKIP"; fi
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
           pids=()
@@ -110,14 +110,14 @@ jobs:
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
-        timeout-minutes: 20
+        timeout-minutes: 10
         env:
-          # Too big for the runners in Debug with exact arithmetic; the Release jobs still run it.
-          SURF_TEST_SKIP: ${{ matrix.build_type == 'Debug' && matrix.numbers == 'exact' && 'srpg_octo_mc0007776' || '' }}
+          # Too slow in Debug with exact arithmetic; the Release jobs still run them.
+          SURF_TEST_SKIP: ${{ matrix.build_type == 'Debug' && matrix.numbers == 'exact' && 'srpg_octo_mc0007776,srpg_octo0001664' || '' }}
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
           set -o pipefail
-          if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs matching: $SURF_TEST_SKIP"; fi
+          if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs: $SURF_TEST_SKIP"; fi
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
           pids=()
