@@ -1,13 +1,16 @@
-name: CGAL 6 and MSYS2 (experiment)
+name: Build and test
 
 on:
   push:
-    branches: [experiment]
+    branches: [master]
+  pull_request:
+    branches: [master]
   workflow_dispatch:
 
 # Exact arithmetic is extremely slow without any optimisation; -O1 keeps all assertions.
 env:
   DEBUG_FLAGS: -O1 -g
+  CGAL_VERSION: 6.2.1 # Linux only; Windows uses whichever version MSYS2 ships
 
 permissions:
   contents: read
@@ -18,12 +21,11 @@ concurrency:
 
 jobs:
   test-linux:
-    name: Linux (CGAL ${{ matrix.cgal }}, ${{ matrix.build_type }}, ${{ matrix.numbers }})
+    name: Linux (${{ matrix.build_type }}, ${{ matrix.numbers }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        cgal: ['5.6.1', '6.2.1']
         build_type: [Debug, Release]
         numbers: [exact, double]
     steps:
@@ -34,14 +36,14 @@ jobs:
         run: |
           sudo apt-get -qq update
           sudo apt-get -qq install -y libboost-graph-dev libboost-iostreams-dev libgmp-dev libmpfr-dev libbz2-dev liblzma-dev libgtest-dev
-      - name: Fetch CGAL ${{ matrix.cgal }} (header-only)
+      - name: Fetch CGAL (header-only)
         run: |
-          wget -qO- https://github.com/CGAL/cgal/releases/download/v${{ matrix.cgal }}/CGAL-${{ matrix.cgal }}-library.tar.xz | tar -xJ -C "$RUNNER_TEMP"
+          wget -qO- https://github.com/CGAL/cgal/releases/download/v${CGAL_VERSION}/CGAL-${CGAL_VERSION}-library.tar.xz | tar -xJ -C "$RUNNER_TEMP"
       - name: Configure
-        run: cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${{ matrix.cgal }}" -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_FLAGS_DEBUG="$DEBUG_FLAGS" -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
+        run: cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${CGAL_VERSION}" -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_FLAGS_DEBUG="$DEBUG_FLAGS" -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
       - name: Build
         run: cmake --build build -j"$(nproc)"
-      # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
+      # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically on Linux and Windows),
       # so those failures are reported but do not fail the job.
       - name: Run tests
         timeout-minutes: 10
@@ -107,7 +109,7 @@ jobs:
           if-no-files-found: error
       - name: Build tests
         run: cmake --build build
-      # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
+      # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically on Linux and Windows),
       # so those failures are reported but do not fail the job.
       - name: Run tests
         timeout-minutes: 10
