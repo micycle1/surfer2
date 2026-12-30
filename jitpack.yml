@@ -1,0 +1,8 @@
+# JitPack cannot build the native libraries for all platforms, so this takes the jar from the GitHub
+# release that .github/workflows/java.yml made for the same tag. Only released versions work.
+jdk:
+  - openjdk17
+install:
+  - curl -fsSL --retry 3 -O "https://github.com/micycle1/surfer2/releases/download/$VERSION/surfer2.jar"
+  - curl -fsSL --retry 3 -O "https://github.com/micycle1/surfer2/releases/download/$VERSION/surfer2-sources.jar"
+  - mvn -B install:install-file -Dfile=surfer2.jar -Dsources=surfer2-sources.jar -DgroupId=com.github.micycle1 -DartifactId=surfer2 -Dversion="$VERSION" -Dpackaging=jar

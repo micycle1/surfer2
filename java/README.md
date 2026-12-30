@@ -6,6 +6,23 @@ Results come from surfer2's exact arithmetic, rounded to doubles at the very end
 Requires Java 22 or later. The jar includes the native library for Windows (x86_64) and Linux (x86_64 and
 aarch64, glibc 2.34 or later), and has no required dependencies.
 
+Releases are on [JitPack](https://jitpack.io/#micycle1/surfer2):
+
+```xml
+<repository>
+	<id>jitpack.io</id>
+	<url>https://jitpack.io</url>
+</repository>
+```
+
+```xml
+<dependency>
+	<groupId>com.github.micycle1</groupId>
+	<artifactId>surfer2</artifactId>
+	<version>0.1</version>
+</dependency>
+```
+
 ```java
 double[] house = { 0, 0, 10, 0, 10, 4, 4, 4, 4, 9, 0, 9 };
 StraightSkeleton skeleton = StraightSkeleton.ofPolygon(house) // holes can follow
@@ -55,6 +72,10 @@ The workflow "Java" builds the native libraries and the jar. To do it yourself, 
 directory with `-DLIB_ONLY=ON -DCMAKE_BUILD_TYPE=Release -DSURFER_C_STANDALONE=ON` (target `surfer_c`), copy it to
 `natives/windows-x86_64/libsurfer_c.dll`, `natives/linux-x86_64/libsurfer_c.so` or
 `natives/linux-aarch64/libsurfer_c.so`, and run `mvn package`.
+
+To release a version, run the workflow by hand and enter the version. If all tests pass, it creates a tag and a GitHub
+release with the jar, which JitPack then serves. JitPack cannot build branches or other commits, as it has no way to
+build the native libraries.
 
 To use a library outside of the jar, for example on another platform, set the system property
 `surfer2.library.path` to its path.
