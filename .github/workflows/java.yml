@@ -2,7 +2,7 @@ name: Java
 
 on:
   push:
-    branches: [master]
+    branches: [master, java]
   pull_request:
     branches: [master]
   workflow_dispatch:
