@@ -18,6 +18,7 @@
 #include "gtest/gtest.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #ifdef _WIN32
   #include <io.h>
@@ -78,9 +79,16 @@ has_suffix(const std::string &path, const std::string &suffix) {
 }
 
 int main(int argc, char **argv) {
+  /* Skip input files whose path contains this string, if set. */
+  const char * const skip_env = std::getenv("SURF_TEST_SKIP");
+  const std::string skip = skip_env ? skip_env : "";
 
   for(auto& p : std::filesystem::recursive_directory_iterator(CMAKE_SOURCE_DIR "/test-data")) {
     if (has_suffix(p.path().string(), ".graphml")) {
+      if (!skip.empty() && p.path().string().find(skip) != std::string::npos) {
+        std::cout << "Skipping " << p.path().string() << std::endl;
+        continue;
+      }
       input_files.push_back(p.path().string());
     }
   }
