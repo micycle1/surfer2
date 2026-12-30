@@ -5,6 +5,10 @@ on:
     branches: [experiment]
   workflow_dispatch:
 
+# Exact arithmetic is extremely slow without any optimisation; -O1 keeps all assertions.
+env:
+  DEBUG_FLAGS: -O1 -g
+
 permissions:
   contents: read
 
@@ -34,24 +38,26 @@ jobs:
         run: |
           wget -qO- https://github.com/CGAL/cgal/releases/download/v${{ matrix.cgal }}/CGAL-${{ matrix.cgal }}-library.tar.xz | tar -xJ -C "$RUNNER_TEMP"
       - name: Configure
-        run: cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${{ matrix.cgal }}" -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
+        run: cmake -B build -DCGAL_DIR="$RUNNER_TEMP/CGAL-${{ matrix.cgal }}" -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_FLAGS_DEBUG="$DEBUG_FLAGS" -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
       - name: Build
         run: cmake --build build -j"$(nproc)"
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
+        timeout-minutes: 20
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
+          set -o pipefail
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
           pids=()
           for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
-            GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc > shard-$i.log 2>&1 &
+            GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
+              grep --line-buffered -E '^Running surfer|^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
             pids+=($!)
           done
           status=0
           for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          grep -hE '^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' shard-*.log || true
           if [ "$status" -ne 0 ]; then tail -n 60 shard-*.log; fi
           exit $status
 
@@ -76,7 +82,7 @@ jobs:
           update: true
           pacboy: gcc:p cmake:p ninja:p boost:p cgal:p gmp:p mpfr:p gtest:p
       - name: Configure
-        run: cmake -B build -G Ninja -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
+        run: cmake -B build -G Ninja -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_FLAGS_DEBUG="$DEBUG_FLAGS" -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
       - name: Build CLI
         run: cmake --build build --target surfer
       - name: Package
@@ -100,17 +106,19 @@ jobs:
       # NT_USE_DOUBLE is inexact: some inputs are known to fail (identically with CGAL 5 and 6),
       # so those failures are reported but do not fail the job.
       - name: Run tests
+        timeout-minutes: 20
         continue-on-error: ${{ matrix.numbers == 'double' }}
         run: |
+          set -o pipefail
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
           pids=()
           for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
-            GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc > shard-$i.log 2>&1 &
+            GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
+              grep --line-buffered -E '^Running surfer|^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
             pids+=($!)
           done
           status=0
           for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          grep -hE '^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' shard-*.log || true
           if [ "$status" -ne 0 ]; then tail -n 60 shard-*.log; fi
           exit $status
