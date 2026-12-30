@@ -15,7 +15,10 @@ endif()
 message("CMAKE_BUILD_TYPE is ${CMAKE_BUILD_TYPE}. CGAL_USE_FILE is ${CGAL_USE_FILE}" )
 message("CMAKE_BUILD_TYPE is ${CMAKE_BUILD_TYPE}." )
 set ( CGAL_BUILD_TYPE_INIT ${CMAKE_BUILD_TYPE} )
-include( ${CGAL_USE_FILE} )
+# CGAL 6 removed the use-file; linking against ${CGAL_LIBRARIES} is sufficient there.
+if ( CGAL_USE_FILE )
+  include( ${CGAL_USE_FILE} )
+endif()
 
 find_package( Boost REQUIRED graph iostreams)
 if ( NOT Boost_FOUND )
@@ -73,16 +76,23 @@ target_compile_definitions(surflib PRIVATE ELPP_CUSTOM_COUT=std::cerr)
 target_include_directories(surflib PRIVATE include)
 target_include_directories(surflib PRIVATE src)
 
+# Only compile the checks below, and make sure they find the same CGAL as we do.
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 try_compile(HAVE_INTERSECTION_OF_CONSTRAINTS_EXCEPTION
   "${CMAKE_BINARY_DIR}/temp"
   SOURCES "${PROJECT_SOURCE_DIR}/../cmake/tests/test_CGAL__Intersection_of_constraints_exception.cpp"
-  CMAKE_FLAGS "-DCMAKE_CXX_LINK_EXECUTABLE='echo not linking now...'" )
+  CMAKE_FLAGS "-DINCLUDE_DIRECTORIES=${CGAL_INCLUDE_DIRS};${Boost_INCLUDE_DIRS}" )
+unset(CMAKE_TRY_COMPILE_TARGET_TYPE)
 
 # also checks for existance and puts it into HAVE_...
 set(CMAKE_EXTRA_INCLUDE_FILES "CGAL/Constrained_triangulation_2.h")
+set(CMAKE_REQUIRED_INCLUDES ${CGAL_INCLUDE_DIRS} ${Boost_INCLUDE_DIRS})
+set(CMAKE_REQUIRED_LIBRARIES ${CGAL_LIBRARIES})
 check_type_size("CGAL::No_constraint_intersection_tag" CGAL_NO_CONSTRAINT_INTERSECTION_TAG
                  LANGUAGE CXX)
 set(CMAKE_EXTRA_INCLUDE_FILES)
+set(CMAKE_REQUIRED_INCLUDES)
+set(CMAKE_REQUIRED_LIBRARIES)
 
 
 configure_file (
