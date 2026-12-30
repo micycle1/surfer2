@@ -170,11 +170,10 @@ create_supporting_lines(
         BasicVertex const * const u = &input.vertices()[vidxu];
         BasicVertex const * const v = &input.vertices()[vidxv];
         if (!input.has_edge(vidxu, vidxv)) {
-          LOG(ERROR) << "Cannot find edge for triangulation constraint (" << vidxu << ", " << vidxv << ") in input.  Input is not a PSLG.";
-          LOG(ERROR) << " v" << vidxu << ": " << CGAL_point(input.vertices()[vidxu].p);
-          LOG(ERROR) << " v" << vidxv << ": " << CGAL_point(input.vertices()[vidxv].p);
-          LOG(ERROR) << " Probably one of these points is on the interior of another edge.";
-          exit(1);
+          SURF_FAIL(INVALID_INPUT, 1, "Cannot find edge for triangulation constraint (" << vidxu << ", " << vidxv << ") in input.  Input is not a PSLG."
+            << "  v" << vidxu << ": " << CGAL_point(input.vertices()[vidxu].p)
+            << ", v" << vidxv << ": " << CGAL_point(input.vertices()[vidxv].p)
+            << ".  Probably one of these points is on the interior of another edge.");
         }
         auto const & edge = input.get_edge(vidxu, vidxv);
 
@@ -508,16 +507,12 @@ create_bevels_at_vertex(
 
   if (bv.degree == 1) {
     if (bv.reflex_beveling_add >= 2) {
-      NOTIMPL_MSG << "Beveling degree-one vertex with 2 or more extra vertices not implemented yet";
-      assert(false);  // Beveling reflex vertex
-      abort();
+      SURF_FAIL(NOT_IMPLEMENTED, EXIT_FAILURE, "NOT IMPLEMENTED YET: " << "Beveling degree-one vertex with 2 or more extra vertices not implemented yet");
     } {
       assert(l->l()->l == r->l()->l.opposite());
 
       if (!compare_NT_real_eq(l->l()->weight, r->l()->weight)) {
-        NOTIMPL_MSG << "Unclear what to do when the incidents weights do not match in beveling";
-        assert(false);  // Beveling reflex vertex
-        abort();
+        SURF_FAIL(NOT_IMPLEMENTED, EXIT_FAILURE, "NOT IMPLEMENTED YET: " << "Unclear what to do when the incidents weights do not match in beveling");
       }
 
       wavefront_edges->emplace_back(
@@ -528,9 +523,7 @@ create_bevels_at_vertex(
       DBG(DBG_KT_SETUP) << " New wavefront edge: " << *w;
     }
   } else {
-    NOTIMPL_MSG << "Beveling reflex vertices not implemented yet";
-    assert(false);  // Beveling reflex vertex
-    abort();
+    SURF_FAIL(NOT_IMPLEMENTED, EXIT_FAILURE, "NOT IMPLEMENTED YET: " << "Beveling reflex vertices not implemented yet");
   }
   edges.push_back(r);
 
@@ -919,8 +912,7 @@ set_dcel_vertex(SkeletonDCELHalfedge* start, const Point_2* p, const NT& time) {
        * This guards against the segfault and causes an abort instead.  Not
        * convinced that's the way to go, but still.
        */
-      LOG(ERROR) << "We were asked to create a DCEL vertex but the half-edge has a NULL next pointer.  This should not happen.";
-      abort();
+      SURF_FAIL(INTERNAL, EXIT_FAILURE, "We were asked to create a DCEL vertex but the half-edge has a NULL next pointer.  This should not happen.");
     }
     he = he->next()->opposite();
     degree++;
@@ -1120,8 +1112,7 @@ KineticTriangulation::initialize(
   DBG(DBG_KT_SETUP) << "Input has " << ct.max_component() + 1 << " component(s): 0 .. " << ct.max_component();
   DBG(DBG_KT_SETUP) << "Requested straight skeleton of component " << restrict_component_;
   if (ct.max_component() < restrict_component_) {
-    LOG(ERROR) << "Requested straight skeleton of component " << restrict_component_ << " but max component index is " << ct.max_component() << ".";
-    exit(1);
+    SURF_FAIL(INVALID_INPUT, 1, "Requested straight skeleton of component " << restrict_component_ << " but max component index is " << ct.max_component() << ".");
   };
 
   FaceToTriangleIdxMap face_to_triangle_idx;
@@ -1211,8 +1202,7 @@ assert_valid(int current_component, const NT& time) const {
           c.x(), c.y());
       assert_sign(det);
       if ((CGAL::orientation(a, b, c) == CGAL::RIGHT_TURN) != (det < 0)) {
-        LOG(ERROR) << "CGAL is confused about orientation of triangle " << &t << ": determinant is " << CGAL::to_double(det) << "  but CGAL thinks orientation is " << CGAL::orientation(a, b, c);
-        exit(EXIT_CGAL_ORIENTATION_MISMATCH);
+        SURF_FAIL(INTERNAL, EXIT_CGAL_ORIENTATION_MISMATCH, "CGAL is confused about orientation of triangle " << &t << ": determinant is " << CGAL::to_double(det) << "  but CGAL thinks orientation is " << CGAL::orientation(a, b, c));
       }
       assert(CGAL::orientation(a, b, c) != CGAL::RIGHT_TURN);
     }
@@ -2516,8 +2506,7 @@ handle_event(const Event& event) {
   if (time <= last_time) {
     ++count;
     if (count > 10000) {
-      LOG(ERROR) << "In double loop at line " << __FILE__ << ":" << __LINE__;
-      abort();
+      SURF_FAIL(INTERNAL, EXIT_FAILURE, "In double loop at line " << __FILE__ << ":" << __LINE__);
     };
   } else {
     count = 0;
@@ -2568,14 +2557,10 @@ handle_event(const Event& event) {
     case CollapseType::INVALID_EVENT:
     case CollapseType::UNDEFINED:
     case CollapseType::NEVER:
-      CANNOTHAPPEN_MSG << "Should not get event " << event << " to handle.";
-      assert(false);
-      exit(1);
+      SURF_FAIL(INTERNAL, 1, "Internal error: " << "Should not get event " << event << " to handle.");
       break;
     default:
-      CANNOTHAPPEN_MSG << "Unexpected event " << event;
-      assert(false);
-      exit(1);
+      SURF_FAIL(INTERNAL, 1, "Internal error: " << "Unexpected event " << event);
       break;
   };
   DBG(DBG_KT_REFINE) << event << " - done.  doing refinement";

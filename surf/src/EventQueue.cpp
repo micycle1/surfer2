@@ -62,8 +62,7 @@ EventQueue(const KineticTriangulation& kt) {
   DBG(DBG_EVENTQ) << "top: " << x->get_priority();
 #if defined (DEBUG_EXPENSIVE_PREDICATES) && DEBUG_EXPENSIVE_PREDICATES >= 1
   if (! is_valid_heap() ) {
-    LOG(ERROR) << "Heap is not valid!";
-    exit(EXIT_INIT_INVALID_HEAP);
+    SURF_FAIL(INTERNAL, EXIT_INIT_INVALID_HEAP, "Heap is not valid!");
   }
 #endif
 }

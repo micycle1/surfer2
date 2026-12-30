@@ -64,7 +64,7 @@ add_library(surflib
   src/surf.cpp
   easyloggingpp/src/easylogging++.cc
   )
-set_target_properties(surflib PROPERTIES VERSION ${PROJECT_VERSION})
+set_target_properties(surflib PROPERTIES VERSION ${PROJECT_VERSION} POSITION_INDEPENDENT_CODE ON)
 
 target_link_libraries(surflib ${Boost_LIBRARIES})
 target_link_libraries(surflib ${CGAL_LIBRARIES} ${CGAL_3RD_PARTY_LIBRARIES})
@@ -105,6 +105,34 @@ configure_file (
 
 include(GNUInstallDirs)
 
+# C INTERFACE
+
+# Results have to be reliable, so this is only available with exact arithmetic.
+if(NOT NT_USE_DOUBLE)
+  add_library(surfer_c SHARED src/surfer_c.cpp)
+  target_compile_definitions(surfer_c PRIVATE SURFER_C_BUILD)
+  target_include_directories(surfer_c PUBLIC include)
+  target_include_directories(surfer_c PRIVATE src)
+  target_link_libraries(surfer_c PRIVATE surflib)
+  set_target_properties(surfer_c PROPERTIES
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON
+    PUBLIC_HEADER include/surfer_c.h )
+  if(UNIX AND NOT APPLE)
+    # Export only our own functions, not those of the libraries we contain.
+    set(SURFER_C_EXPORTS "${CMAKE_CURRENT_SOURCE_DIR}/src/surfer_c.map")
+    target_link_options(surfer_c PRIVATE "-Wl,--version-script=${SURFER_C_EXPORTS}")
+    set_target_properties(surfer_c PROPERTIES LINK_DEPENDS "${SURFER_C_EXPORTS}")
+  endif()
+  if(SURFER_C_STANDALONE)
+    if(WIN32)
+      target_link_options(surfer_c PRIVATE -static -s)
+    else()
+      target_link_options(surfer_c PRIVATE -static-libgcc -static-libstdc++ -s)
+    endif()
+  endif()
+endif()
+
 #### TESTING ##
 if(TEST_SUITE)
   set( TEST_BINARY_NAME runtests )
@@ -130,5 +158,13 @@ if(TEST_SUITE)
 
   if ( NOT MSVC )
     target_compile_options(${TEST_BINARY_NAME} PRIVATE "-Wno-unused-function")
+  endif()
+
+  if(TARGET surfer_c)
+    add_executable(runtests_c_api test/TestCApi.cpp test/c_api_from_c.c)
+    gtest_add_tests(TARGET runtests_c_api SOURCES test/TestCApi.cpp)
+    target_compile_definitions(runtests_c_api PRIVATE -DCMAKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    target_include_directories(runtests_c_api PRIVATE include src)
+    target_link_libraries(runtests_c_api surfer_c surflib gtest pthread)
   endif()
 ENDIF()

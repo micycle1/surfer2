@@ -118,6 +118,11 @@ Lastly, there are a few options that modify the drawing only.  These sometimes h
  * `+` increase drawing offset (draw things at a time later than now),
  * `=` reset drawing offset.
 
+# Use as a library
+
+`surf/include/surfer_c.h` is a C interface to surfer2, in the shared library `surfer_c`.
+There also is a [package for Java](java/README.md) that builds on it.
+
 # License
 
 Surfer is free software.  You may redistribute it and/or modify

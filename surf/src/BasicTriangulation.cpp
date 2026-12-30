@@ -148,8 +148,7 @@ initialize(const BasicInput& input) {
    * is somewhat spacially ordered.  This is only a hint to the CDT inserter.
    */
   if (input.vertices().size() == 0) {
-    LOG(ERROR) << "Invalid input: no vertices.";
-    exit(EXIT_INVALID_INPUT);
+    SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Invalid input: no vertices.");
   }
   Face_handle prev_fh = NULL;
   for (size_t i=0; i<input.vertices().size(); ++i) {
@@ -160,12 +159,10 @@ initialize(const BasicInput& input) {
     ct_vertex_handles.push_back(vh);
   }
   if (number_of_vertices() != input.vertices().size()) {
-    LOG(ERROR) << "Inserted only " << number_of_vertices() << " out of " << input.vertices().size() << " vertices.  Are the incident vertices?";
-    exit(EXIT_INVALID_INPUT);
+    SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Inserted only " << number_of_vertices() << " out of " << input.vertices().size() << " vertices.  Are the incident vertices?");
   }
   if (input.edges().size() == 0) {
-    LOG(ERROR) << "Invalid input: no edges.";
-    exit(EXIT_INVALID_INPUT);
+    SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Invalid input: no edges.");
   }
   /* Insert constraints.
    *
@@ -175,8 +172,7 @@ initialize(const BasicInput& input) {
    */
   for (const auto e : input.edges()) {
     if (ct_vertex_handles[e.u] == ct_vertex_handles[e.v]) {
-      LOG(ERROR) << "Invalid input: Edge (" << e.u << ", " << e.v << ") is a loop.";
-      exit(EXIT_INVALID_INPUT);
+      SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Invalid input: Edge (" << e.u << ", " << e.v << ") is a loop.");
     }
     #ifdef HAVE_INTERSECTION_OF_CONSTRAINTS_EXCEPTION
     try {
@@ -184,8 +180,7 @@ initialize(const BasicInput& input) {
       insert_constraint(ct_vertex_handles[e.u], ct_vertex_handles[e.v]);
     #ifdef HAVE_INTERSECTION_OF_CONSTRAINTS_EXCEPTION
     } catch (Intersection_of_constraints_exception& err) {
-      LOG(ERROR) << "Invalid input: Inserting edge (" << e.u << ", " << e.v << ") causes an intersection of constraints.";
-      exit(EXIT_INVALID_INPUT);
+      SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Invalid input: Inserting edge (" << e.u << ", " << e.v << ") causes an intersection of constraints.");
     }
     #else
       #warning "Old CGAL version without Intersection_of_constraints_exception.  We will not detect some classes of invalid input."
@@ -195,10 +190,15 @@ initialize(const BasicInput& input) {
   DBG(DBG_INPUT) << "Input has dimension " << dimension();
   DBG(DBG_INPUT) << "Have " << number_of_faces() << " finite faces";
   if (dimension() <= 1) {
-    LOG(ERROR) << "Cannot handle input of dimension less than 2.";
-    exit(EXIT_INVALID_INPUT);
+    SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Cannot handle input of dimension less than 2.");
   }
   assert(number_of_faces() > 0);
+  /* An edge that passes through another vertex is split there, so the edge itself does not exist. */
+  for (const auto& e : input.edges()) {
+    if (!is_edge(ct_vertex_handles[e.u], ct_vertex_handles[e.v])) {
+      SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Invalid input: Another vertex is on the interior of edge (" << e.u << ", " << e.v << ").");
+    }
+  }
   tag_components( ct_vertex_handles[input.edges()[0].u], ct_vertex_handles[input.edges()[0].v] );
 
   DBG_FUNC_END(DBG_INPUT);

@@ -38,8 +38,7 @@ BasicInputFromBGL(const BGLGraph& graph) {
     unsigned s = source(e, graph);
     unsigned t = target(e, graph);
     if (s == t) {
-      LOG(ERROR) << "Invalid input: source and target of edge " << num_edges_() << " are the same vertex (v" << t << ").";
-      exit(EXIT_INVALID_INPUT);
+      SURF_FAIL(INVALID_INPUT, EXIT_INVALID_INPUT, "Invalid input: source and target of edge " << num_edges_() << " are the same vertex (v" << t << ").");
     }
     add_edge(s, t, weight);
   }

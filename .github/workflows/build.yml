@@ -56,14 +56,21 @@ jobs:
           if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs: $SURF_TEST_SKIP"; fi
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
-          pids=()
-          for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
-            GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
-              grep --line-buffered -E '^Running surfer|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
-            pids+=($!)
-          done
           status=0
-          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          run_shards() {
+            local pids=() i pid
+            for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
+              GTEST_SHARD_INDEX=$i "$1" 2>&1 | tee "shard-$(basename "$1")-$i.log" |
+                grep --line-buffered -E '^Running |Assertion|: Failure|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
+              pids+=($!)
+            done
+            for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          }
+          run_shards ./build/cc/runtests_cc
+          if [ "${{ matrix.numbers }}" = exact ]; then
+            # This computes everything twice, so leave out the slowest input.
+            SURF_TEST_SKIP="${SURF_TEST_SKIP:-srpg_octo_mc0007776}" run_shards ./build/surf/runtests_c_api
+          fi
           if [ "$status" -ne 0 ]; then tail -n 60 shard-*.log; fi
           exit $status
 
@@ -89,12 +96,13 @@ jobs:
           pacboy: gcc:p cmake:p ninja:p boost:p cgal:p gmp:p mpfr:p gtest:p
       - name: Configure
         run: cmake -B build -G Ninja -DBUILD_CLI=ON -DTEST_SUITE=ON -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_CXX_FLAGS_DEBUG="$DEBUG_FLAGS" -DNT_USE_DOUBLE=${{ matrix.numbers == 'double' && 'ON' || 'OFF' }}
-      - name: Build CLI
-        run: cmake --build build --target surfer
+      - name: Build CLI and C library
+        run: cmake --build build --target surfer ${{ matrix.numbers == 'exact' && 'surfer_c' || '' }}
       - name: Package
         run: |
           mkdir dist
           cp build/cc/surfer.exe dist/
+          if [ "${{ matrix.numbers }}" = exact ]; then cp build/surf/libsurfer_c.dll surf/include/surfer_c.h dist/; fi
           ldd dist/surfer.exe | awk '/ucrt64/ {print $3}' | xargs -I{} cp {} dist/
           ls -l dist
       - name: Smoke test without MSYS2 on PATH
@@ -102,6 +110,10 @@ jobs:
         run: |
           .\dist\surfer.exe test-data\special-cases\iso-simple-1.graphml out.obj
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path dist\libsurfer_c.dll) {
+            python -c "import ctypes, os; f = ctypes.CDLL(os.path.abspath('dist/libsurfer_c.dll')).surfer_version; f.restype = ctypes.c_char_p; print(f().decode())"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: surfer2-windows-${{ matrix.build_type }}-${{ matrix.numbers }}
@@ -122,13 +134,20 @@ jobs:
           if [ -n "$SURF_TEST_SKIP" ]; then echo "Skipping inputs: $SURF_TEST_SKIP"; fi
           ./build/surf/runtests
           export GTEST_TOTAL_SHARDS=$(nproc)
-          pids=()
-          for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
-            GTEST_SHARD_INDEX=$i ./build/cc/runtests_cc 2>&1 | tee shard-$i.log |
-              grep --line-buffered -E '^Running surfer|Assertion|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
-            pids+=($!)
-          done
           status=0
-          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          run_shards() {
+            local pids=() i pid
+            for ((i = 0; i < GTEST_TOTAL_SHARDS; i++)); do
+              GTEST_SHARD_INDEX=$i "$1" 2>&1 | tee "shard-$(basename "$1")-$i.log" |
+                grep --line-buffered -E '^Running |Assertion|: Failure|^\[  DEATH   \] [0-9.]+ E |^\[ +(OK|FAILED|PASSED) +\]|^\[=+\]' &
+              pids+=($!)
+            done
+            for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          }
+          run_shards ./build/cc/runtests_cc
+          if [ "${{ matrix.numbers }}" = exact ]; then
+            # This computes everything twice, so leave out the slowest input.
+            SURF_TEST_SKIP="${SURF_TEST_SKIP:-srpg_octo_mc0007776}" run_shards ./build/surf/runtests_c_api
+          fi
           if [ "$status" -ne 0 ]; then tail -n 60 shard-*.log; fi
           exit $status

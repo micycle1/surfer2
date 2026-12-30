@@ -413,8 +413,7 @@ get_generic_collapse_time(const NT& time_now, const Polynomial_1& det, NT& colla
 if (time_now == last_time) {
   ++count;
   if (count > 1000) {
-    LOG(ERROR) << "In double loop at line " << __FILE__ << ":" << __LINE__;
-    abort();
+    SURF_FAIL(INTERNAL, EXIT_FAILURE, "In double loop at line " << __FILE__ << ":" << __LINE__);
   };
 } else {
   count = 0;
@@ -438,8 +437,7 @@ if (time_now == last_time) {
 if (time_now == last_time) {
   ++count;
   if (count > 1000) {
-    LOG(ERROR) << "In double loop at line " << __FILE__ << ":" << __LINE__;
-    abort();
+    SURF_FAIL(INTERNAL, EXIT_FAILURE, "In double loop at line " << __FILE__ << ":" << __LINE__);
   };
 } else {
   count = 0;
@@ -649,9 +647,7 @@ compute_flip_event(const NT& time_now, const Polynomial_1& determinant) const { 
       case CollapseType::CCW_VERTEX_LEAVES_CH:
       case CollapseType::INVALID_EVENT:
       default: {
-        CANNOTHAPPEN_MSG << "Unexpected result from get_generic_collapse: " << result;
-        assert(false);
-        abort();
+        SURF_FAIL(INTERNAL, EXIT_FAILURE, "Internal error: " << "Unexpected result from get_generic_collapse: " << result);
       }
     }
   }
@@ -806,8 +802,7 @@ accept_collapse_bounded_constrained_1(const NT& collapse_time, const Polynomial_
         result = false;
         break;
       default:
-        CANNOTHAPPEN_MSG << "Fell through switch which should cover all cases.";
-        abort();
+        SURF_FAIL(INTERNAL, EXIT_FAILURE, "Internal error: " << "Fell through switch which should cover all cases.");
     }
   }
 
@@ -932,9 +927,7 @@ compute_collapse_bounded(const NT& time_now) const { /// {{{
       result = compute_collapse_bounded_constrained_0(time_now);
       break;
     default:
-      CANNOTHAPPEN_MSG << "Invalid number of constrained edges: " << num_wavefronts;
-      assert(false);
-      abort();
+      SURF_FAIL(INTERNAL, EXIT_FAILURE, "Internal error: " << "Invalid number of constrained edges: " << num_wavefronts);
   }
   assert(result.type() != CollapseType::UNDEFINED);
 
@@ -1051,9 +1044,7 @@ compute_collapse_unbounded(const NT& time_now) const { // {{{
       DBG(DBG_TRIANGLE_TIMING) << "   * all three vertices have the same velocity ";
       if (u->pos_zero == v->pos_zero || v->pos_zero == w->pos_zero) {
         DBG(DBG_TRIANGLE_TIMING) << "   * at least two vertices are incident. ";
-        NOTIMPL_MSG << "Incident vertices case";
-        assert(false);
-        abort();
+        SURF_FAIL(NOT_IMPLEMENTED, EXIT_FAILURE, "NOT IMPLEMENTED YET: " << "Incident vertices case");
       } else {
         DBG(DBG_TRIANGLE_TIMING) << "   * Three parallel vertices on the ch";
         result = CollapseSpec(component, CollapseType::NEVER);

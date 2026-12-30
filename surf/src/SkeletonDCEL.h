@@ -138,6 +138,9 @@ class SkeletonDCEL : public CGAL::Arr_dcel_base<SkeletonDCELVertexBase, Skeleton
     void write_ipe(std::ostream& os, const std::string& offset_spec) const;
     void write_obj(std::ostream& os) const;
 
+    /** All nodes, in the order in which write_obj() numbers them. */
+    const FixedVector<Point_3>& get_points() const { return points; };
+
   public:
     using OffsetFamily = std::vector<Segment_2>;
   protected:

@@ -1,0 +1,5 @@
+target/
+natives/
+.classpath
+.project
+.settings/

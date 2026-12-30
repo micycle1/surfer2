@@ -21,6 +21,8 @@
 #include "tools.h"
 
 #include <QApplication>
+#include <cstdlib>
+#include <exception>
 #include <fstream>
 #include <iostream>
 #include <getopt.h>
@@ -59,7 +61,23 @@ usage(const char *progname, int err) {
   exit(err);
 }
 
+/** Exit with the right code on (already logged) errors, wherever in the event loop they happen. */
+[[noreturn]]
+static void
+handle_uncaught() {
+  if (std::current_exception()) {
+    try {
+      throw;
+    } catch (const SurfError& e) {
+      std::_Exit(e.exit_code());
+    } catch (...) {
+    }
+  }
+  std::abort();
+}
+
 int main(int argc, char *argv[]) {
+  std::set_terminate(handle_uncaught);
   setup_logging(argc, argv);
   QApplication a(argc, argv);
 
